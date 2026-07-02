@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="北歐打包清單">
+<meta name="theme-color" content="#1B3A5C">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>北歐露營車打包清單</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#fff;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;max-width:480px;margin:0 auto}
+.header{background:#1B3A5C;padding:env(safe-area-inset-top,16px) 16px 12px;flex-shrink:0}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.header-title{color:#fff;font-size:17px;font-weight:600}
+.header-sub{color:#B5D4F4;font-size:12px;margin-top:2px}
+.hdr-btns{display:flex;gap:6px}
+.hdr-btn{background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:12px;padding:5px 10px;border-radius:20px;cursor:pointer;white-space:nowrap}
+.progress-bg{background:rgba(255,255,255,0.2);border-radius:4px;height:6px;margin-top:10px}
+.progress-fill{background:#5DCAA5;height:6px;border-radius:4px;transition:width .4s}
+.progress-label{color:#9FE1CB;font-size:12px;margin-top:5px}
+.tab-bar{display:flex;overflow-x:auto;border-bottom:1px solid #eee;background:#fff;flex-shrink:0;scrollbar-width:none}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:11px 15px;font-size:13px;color:#888;border-bottom:2.5px solid transparent;cursor:pointer;white-space:nowrap}
+.tab.active{color:#1B3A5C;border-bottom-color:#1B3A5C;font-weight:600}
+.filter-row{display:flex;gap:7px;padding:10px 14px;border-bottom:1px solid #f0f0f0;background:#fff;flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.pill{flex-shrink:0;font-size:12px;padding:5px 13px;border-radius:100px;border:1px solid #ddd;color:#666;cursor:pointer;background:#fff;transition:all .15s}
+.pill.active{background:#1B3A5C;color:#fff;border-color:#1B3A5C}
+.cat-info{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#f8f9fb;border-bottom:1px solid #eee;flex-shrink:0}
+.cat-label{font-size:12px;color:#888;font-weight:500}
+.cat-count{font-size:12px;color:#1D9E75;font-weight:600}
+.list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff}
+.item-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #f0f0f0;transition:background .1s}
+.item-row:active{background:#f5f8ff}
+.item-row.done .item-name{color:#bbb;text-decoration:line-through}
+.check{width:24px;height:24px;border-radius:50%;border:2px solid #ddd;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;cursor:pointer}
+.check.done{background:#1D9E75;border-color:#1D9E75}
+.check svg{width:13px;height:13px;opacity:0;transition:opacity .15s}
+.check.done svg{opacity:1}
+.item-info{flex:1;min-width:0;cursor:pointer}
+.item-name{font-size:14px;color:#1a1a1a;line-height:1.4}
+.item-qty{font-size:12px;color:#aaa;margin-top:2px}
+.badge{font-size:11px;padding:3px 8px;border-radius:100px;flex-shrink:0;font-weight:500}
+.b-must{background:#FAECE7;color:#993C1D}
+.b-rec{background:#E1F5EE;color:#0F6E56}
+.b-custom{background:#EEEDFE;color:#534AB7}
+.del-btn{width:30px;height:30px;border:none;background:none;color:#ddd;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:6px;flex-shrink:0;transition:color .15s}
+.del-btn:active{color:#E24B4A;background:#FCEBEB}
+.empty{padding:40px 20px;text-align:center;color:#bbb;font-size:14px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;font-size:13px;padding:10px 20px;border-radius:100px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;white-space:nowrap}
+.toast.show{opacity:1}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:100;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-bg.show{opacity:1;pointer-events:all}
+.modal{background:#fff;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0));width:100%;max-width:480px}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:16px;color:#1a1a1a}
+.modal-input{width:100%;height:44px;border:1px solid #ddd;border-radius:10px;padding:0 14px;font-size:15px;margin-bottom:10px;outline:none}
+.modal-input:focus{border-color:#1B3A5C}
+.modal-row{display:flex;gap:8px;margin-bottom:14px}
+.modal-select{flex:1;height:44px;border:1px solid #ddd;border-radius:10px;padding:0 12px;font-size:14px;outline:none;background:#fff}
+.modal-select:focus{border-color:#1B3A5C}
+.modal-btns{display:flex;gap:8px}
+.modal-cancel{flex:1;height:44px;border:1px solid #ddd;border-radius:10px;font-size:15px;background:#fff;cursor:pointer}
+.modal-ok{flex:1;height:44px;border:none;border-radius:10px;font-size:15px;font-weight:600;background:#1B3A5C;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-title">北歐露營車打包清單</div>
+      <div class="header-sub">4人 · 丹麥 × 瑞典 × 挪威 · 7/16–8/1</div>
+    </div>
+    <div class="hdr-btns">
+      <button class="hdr-btn" onclick="openAdd()">＋ 新增</button>
+      <button class="hdr-btn" onclick="confirmReset()">清除打勾</button>
+    </div>
+  </div>
+  <div class="progress-bg"><div class="progress-fill" id="pbar" style="width:0%"></div></div>
+  <div class="progress-label" id="plabel">0 / 0 項已確認</div>
+</div>
+
+<div class="tab-bar" id="tabs"></div>
+<div class="filter-row">
+  <div class="pill active" id="f-all" onclick="setFilter('all')">全部</div>
+  <div class="pill" id="f-must" onclick="setFilter('must')">必帶</div>
+  <div class="pill" id="f-rec" onclick="setFilter('rec')">建議</div>
+  <div class="pill" id="f-custom" onclick="setFilter('custom')">自訂</div>
+  <div class="pill" id="f-todo" onclick="setFilter('todo')">未打勾</div>
+</div>
+<div class="cat-info">
+  <span class="cat-label" id="cat-label"></span>
+  <span class="cat-count" id="cat-count"></span>
+</div>
+<div class="list" id="list"></div>
+
+<div class="modal-bg" id="modal-bg" onclick="closeAdd(event)">
+  <div class="modal">
+    <div class="modal-title">新增項目</div>
+    <input class="modal-input" id="add-name" placeholder="項目名稱" maxlength="30">
+    <div class="modal-row">
+      <select class="modal-select" id="add-cat"></select>
+      <select class="modal-select" id="add-pri" style="flex:0 0 90px">
+        <option value="must">必帶</option>
+        <option value="rec" selected>建議</option>
+      </select>
+    </div>
+    <input class="modal-input" id="add-qty" placeholder="數量（選填，例如：4個）" maxlength="20">
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeAddModal()">取消</button>
+      <button class="modal-ok" onclick="submitAdd()">新增</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE_CATS=[
+  {name:"服裝穿搭",items:[
+    {t:"防風防水外套（Gore-Tex 或類似材質）",p:"must",q:"1件/人"},
+    {t:"刷毛中層保暖夾克",p:"must",q:"2件/人"},
+    {t:"輕薄排汗長袖上衣",p:"must",q:"4件/人"},
+    {t:"短袖 T 恤",p:"rec",q:"3件/人"},
+    {t:"快乾長褲",p:"must",q:"2件/人"},
+    {t:"牛仔褲或休閒長褲",p:"rec",q:"1件/人"},
+    {t:"防水健走鞋或登山鞋",p:"rec",q:"1雙/人"},
+    {t:"輕便運動鞋",p:"must",q:"1雙/人"},
+    {t:"涼鞋或拖鞋",p:"rec",q:"1雙/人"},
+    {t:"保暖帽與手套",p:"must",q:"1組/人"},
+    {t:"薄圍巾或頸圍",p:"rec",q:"1條/人"},
+    {t:"襪子（保暖長襪、短襪）",p:"must",q:"5套/人"},
+    {t:"內衣褲",p:"must",q:"7套/人"},
+    {t:"泳衣（峽灣跳水）",p:"rec",q:"1件/人"},
+    {t:"睡眠用長袖上衣＋長褲",p:"rec",q:"1套/人"}
+  ]},
+  {name:"露營車裝備",items:[
+    {t:"睡袋（適合10°C以下）",p:"must",q:"4個"},
+    {t:"輕薄充氣枕",p:"rec",q:"4個"},
+    {t:"延長線（歐規 Type C/F）",p:"must",q:"1條"},
+    {t:"頭燈＋備用電池",p:"must",q:"4個"},
+    {t:"輕便野餐墊",p:"rec",q:"1張"},
+    {t:"車內遮光窗簾（白夜用）",p:"must",q:"1組"},
+    {t:"遮光眼罩",p:"rec",q:"4個"},
+    {t:"可密封收納袋",p:"rec",q:"多個"}
+  ]},
+  {name:"餐具炊煮",items:[
+    {t:"保溫杯",p:"rec",q:"4個"},
+    {t:"砧板＋菜刀",p:"must",q:"1組"},
+    {t:"洗碗海綿＋洗碗精（環保無磷）",p:"must",q:"1組"},
+    {t:"夾鏈袋與保鮮盒",p:"rec",q:"多個"},
+    {t:"保冰桶或保冷袋",p:"must",q:"1個"},
+    {t:"台式泡麵/米粉（備用食材）",p:"rec",q:"適量"},
+    {t:"調味料小瓶組（鹽胡椒醬油）",p:"rec",q:"1組"}
+  ]},
+  {name:"個人清潔",items:[
+    {t:"洗髮精＋護髮素（旅行裝）",p:"must",q:"4套"},
+    {t:"沐浴乳（旅行裝）",p:"must",q:"4瓶"},
+    {t:"洗面乳＋保濕乳液",p:"must",q:"4套"},
+    {t:"牙刷＋牙膏",p:"must",q:"4套"},
+    {t:"快乾毛巾（大）",p:"must",q:"4條"},
+    {t:"快乾毛巾（小）",p:"rec",q:"4條"},
+    {t:"衛生用品（依個人需求）",p:"must",q:"適量"},
+    {t:"指甲剪＋棉花棒＋剃鬍刀",p:"rec",q:"1組"},
+    {t:"洗衣袋＋小包洗衣粉",p:"rec",q:"1組"},
+    {t:"防曬乳 SPF50+",p:"must",q:"多瓶"},
+    {t:"卸妝用品",p:"must",q:"1組"},
+    {t:"唇膏（防曬型）",p:"rec",q:"4支"}
+  ]},
+  {name:"醫藥急救",items:[
+    {t:"急救包（OK繃、紗布、消毒棉片）",p:"must",q:"1組"},
+    {t:"個人常備藥（胃腸藥、感冒藥）",p:"must",q:"適量"},
+    {t:"止痛藥（Ibuprofen）",p:"must",q:"1盒"},
+    {t:"防蚊液（北歐夏季蚊蟲多）",p:"must",q:"4瓶"},
+    {t:"曬傷舒緩凝膠",p:"rec",q:"1瓶"},
+    {t:"暈車藥（峽灣山路用）",p:"rec",q:"1盒"},
+    {t:"彈性繃帶",p:"rec",q:"2條"},
+    {t:"鑷子＋剪刀",p:"rec",q:"1組"},
+    {t:"體溫計",p:"rec",q:"1支"}
+  ]},
+  {name:"電子3C",items:[
+    {t:"手機＋充電線",p:"must",q:"4套"},
+    {t:"歐規旅行轉接頭（Type C/F）",p:"must",q:"2個以上"},
+    {t:"行動電源 20000mAh",p:"must",q:"2個"},
+    {t:"耳機",p:"rec",q:"4個"},
+    {t:"車載手機支架（導航用）",p:"must",q:"1個"},
+    {t:"Offline 地圖下載（Maps.me）",p:"must",q:"全員下載"},
+    {t:"藍牙音箱（露營夜晚）",p:"rec",q:"1個"}
+  ]},
+  {name:"證件財務",items:[
+    {t:"護照＋影本備份",p:"must",q:"4套"},
+    {t:"國際駕照",p:"must",q:"司機人數"},
+    {t:"台灣駕照正本",p:"must",q:"司機人數"},
+    {t:"露營車租約與保險文件",p:"must",q:"1份"},
+    {t:"旅遊保險卡（醫療緊急聯絡）",p:"must",q:"4張"},
+    {t:"Visa/Mastercard 信用卡（晶片）",p:"must",q:"2人以上各帶"},
+    {t:"歐元現金（€200/人）",p:"must",q:"€800"},
+    {t:"緊急聯絡清單（離線備份）",p:"must",q:"1份"}
+  ]},
+  {name:"戶外探索",items:[
+    {t:"健行背包 20-30L",p:"must",q:"4個"},
+    {t:"登山杖（峽灣健行強烈建議）",p:"rec",q:"4支"},
+    {t:"雙筒望遠鏡（峽灣觀景）",p:"rec",q:"1副"},
+    {t:"防水乾式袋（水上活動用）",p:"rec",q:"4個"},
+    {t:"急救哨＋緊急求生毯",p:"must",q:"4組"},
+    {t:"太陽眼鏡（白夜防強光）",p:"must",q:"4副"},
+    {t:"紙本地圖/健行指南",p:"rec",q:"1份"},
+    {t:"輕便折疊雨衣",p:"must",q:"4件"}
+  ]}
+];
+
+const SK="nordic_v2";
+let state={checked:{},deleted:{},custom:[]};
+let activeCat=0;
+let activeFilter="all";
+
+function load(){try{const s=localStorage.getItem(SK);if(s)state=JSON.parse(s);}catch(e){}}
+function save(){try{localStorage.setItem(SK,JSON.stringify(state));}catch(e){}}
+
+function allItems(ci){
+  const base=BASE_CATS[ci].items.map((item,ii)=>({...item,id:"b-"+ci+"-"+ii,custom:false}));
+  const custom=state.custom.filter(c=>c.ci===ci).map(c=>({...c,custom:true}));
+  return [...base,...custom].filter(item=>!state.deleted[item.id]);
+}
+
+function totalAll(){let n=0;BASE_CATS.forEach((_,ci)=>n+=allItems(ci).length);return n;}
+function checkedCount(){return Object.keys(state.checked).filter(k=>state.checked[k]).length;}
+
+function updateProgress(){
+  const total=totalAll(),done=checkedCount();
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById("pbar").style.width=pct+"%";
+  document.getElementById("plabel").textContent=done+" / "+total+" 項已確認";
+}
+
+function showToast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),1800);
+}
+
+function setFilter(f){
+  activeFilter=f;
+  ["all","must","rec","custom","todo"].forEach(x=>{
+    document.getElementById("f-"+x).classList.toggle("active",x===f);
+  });
+  renderList();
+}
+
+function setTab(i){
+  activeCat=i;
+  document.querySelectorAll(".tab").forEach((t,j)=>t.classList.toggle("active",j===i));
+  document.getElementById("tabs").querySelectorAll(".tab")[i].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
+  renderList();
+}
+
+function toggle(id){
+  state.checked[id]=!state.checked[id];
+  save();updateProgress();renderList();
+}
+
+function deleteItem(id){
+  if(!confirm("確定刪除這個項目？"))return;
+  state.deleted[id]=true;
+  delete state.checked[id];
+  save();updateProgress();renderList();
+  showToast("已刪除");
+}
+
+function confirmReset(){
+  if(confirm("確定清除所有打勾記錄？（新增和刪除不受影響）")){
+    state.checked={};save();updateProgress();renderList();showToast("已清除全部打勾");
+  }
+}
+
+function openAdd(){
+  const sel=document.getElementById("add-cat");
+  sel.innerHTML=BASE_CATS.map((c,i)=>`<option value="${i}"${i===activeCat?" selected":""}>${c.name}</option>`).join("");
+  document.getElementById("add-name").value="";
+  document.getElementById("add-qty").value="";
+  document.getElementById("modal-bg").classList.add("show");
+  setTimeout(()=>document.getElementById("add-name").focus(),200);
+}
+
+function closeAddModal(){document.getElementById("modal-bg").classList.remove("show");}
+function closeAdd(e){if(e.target===document.getElementById("modal-bg"))closeAddModal();}
+
+function submitAdd(){
+  const name=document.getElementById("add-name").value.trim();
+  if(!name){alert("請輸入項目名稱");return;}
+  const ci=parseInt(document.getElementById("add-cat").value);
+  const pri=document.getElementById("add-pri").value;
+  const qty=document.getElementById("add-qty").value.trim()||"—";
+  const id="c-"+Date.now();
+  state.custom.push({id,ci,t:name,p:pri,q:qty,custom:true});
+  save();closeAddModal();
+  if(activeCat!==ci){setTab(ci);}else{renderList();}
+  updateProgress();
+  showToast("已新增「"+name+"」");
+}
+
+function renderTabs(){
+  document.getElementById("tabs").innerHTML=BASE_CATS.map((c,i)=>`<div class="tab${i===activeCat?" active":""}" onclick="setTab(${i})">${c.name}</div>`).join("");
+}
+
+function renderList(){
+  const cat=BASE_CATS[activeCat];
+  const items=allItems(activeCat);
+  const catDone=items.filter(item=>state.checked[item.id]).length;
+  document.getElementById("cat-label").textContent=cat.name;
+  document.getElementById("cat-count").textContent=catDone+" / "+items.length+" 完成";
+  let html="";
+  items.forEach(item=>{
+    const done=!!state.checked[item.id];
+    if(activeFilter==="must"&&item.p!=="must")return;
+    if(activeFilter==="rec"&&item.p!=="rec")return;
+    if(activeFilter==="custom"&&!item.custom)return;
+    if(activeFilter==="todo"&&done)return;
+    const bc=item.custom?"b-custom":item.p==="must"?"b-must":"b-rec";
+    const bt=item.custom?"自訂":item.p==="must"?"必帶":"建議";
+    html+=`<div class="item-row${done?" done":""}">
+      <div class="check${done?" done":""}" onclick="toggle('${item.id}')">
+        <svg viewBox="0 0 13 10" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1,5 4.5,8.5 12,1"/></svg>
+      </div>
+      <div class="item-info" onclick="toggle('${item.id}')">
+        <div class="item-name">${item.t}</div>
+        <div class="item-qty">${item.q}</div>
+      </div>
+      <span class="badge ${bc}">${bt}</span>
+      <button class="del-btn" onclick="deleteItem('${item.id}')" aria-label="刪除">×</button>
+    </div>`;
+  });
+  if(!html)html=`<div class="empty">此分類無符合條件的項目</div>`;
+  document.getElementById("list").innerHTML=html;
+}
+
+load();renderTabs();renderList();updateProgress();
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
